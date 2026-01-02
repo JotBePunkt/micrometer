@@ -1,0 +1,117 @@
+[[kotllin-support]]
+= Kotlin Support
+
+== Builder Extensions
+
+All `Meter` builders have an extension functions
+`Builder.tags(vararg tags: Pair<String, String>)`.
+This enables code formatters like ktlint to format the key-value pairs in rows.
+There is also a singular `tag(Pair<String, String>)`.
+
+[source,kotlin]
+----
+Counter.buider("counter.name")
+    .tags(
+        "customer" to customerId,
+        "endpoint" to "/api/apples",
+        "method" to "GET",
+        "result" to "success",
+    ).register(meterRegistry)
+----
+
+Builders for `Timer` have extension functions that accept `kotlin.time.Duratinon` instead of `java.time.Duration`.
+
+[source,kotlin]
+----
+Timer.builder("timer")
+    .minimumExpectedValue(1.milliseconds)
+    .maximumExpectedValue(5.seconds)
+    .serviceLevelObjectives(
+        listOf(
+            100.milliseconds,
+            500.milliseconds,
+            1.seconds
+        )
+    )
+----
+
+Builders for `Timer`, `LongTaskBuilder`, `FunctionTimer` and `DistributionSummary` have extension function `distributionStatisticExpiry()` that accept `kotlin.time.Duration`.
+
+[source,kotlin]
+----
+Timer.builder("timer")
+    .distributionStatisticExpiry(5.minutes)
+    // ...
+    .register(meterRegistry)
+
+----
+
+=== Custom Builder Extensions
+
+All Micrometer `Meter` Builders implement the interface `MeterBuilder`.
+This enables custom extension functions that can be used on all Builders.
+
+[source,kotlin]
+----
+abstract class CustomException(message: String, val errorNumber: Int) : Exception(message)
+
+fun <B: MeterBuilder<B>> MeterBuilder<B>.exception(ex: CustomException?) =
+    if(ex == null)
+        this.tags(
+            "outcome" to "success",
+            "exception" to "none",
+            "errorNumber" to "-1",
+        )
+     else
+       this.tags(
+            "outcome" to "error",
+            "exception" to ex::class.simpleName,
+            "errorNumber" to ex.errorNumber.toString(),
+        )
+
+Counter.builder("counter")
+    .exception(CustomException("something went wrong", 123))
+    .register(meterRegistry)
+
+----
+
+== Timer Extensions
+
+`Timer` has an extension functions to support `kotlin.time.Duration` and to record the time passed in `suspend` functions.
+
+[source,kotlin]
+----
+
+val timer = Timer.Builder("timer").register(meterRegistry)
+
+// recording time passed in a suspend function / lamda
+timer.record {
+    delay(1.second)
+    //...
+}
+
+//wrapping a suspend function to record its time every time it is called
+val function = timer.wrap { delay(1.second) }
+function()
+
+// recording a duration directly
+timer.record (1.seconds)
+
+----
+
+== Long Task Timer Extensions
+
+`LongTaskTimer` has an extension function to record time passed in a `suspend` function.
+
+[source,kotlin]
+----
+
+val ltt = LongTaskTimer.Builder("longTaskTimer").register(meterRegistry)
+
+// recording time passed in a suspend function / lamda
+ltt.record {
+    delay(10.seconds)
+    //...
+}
+
+----

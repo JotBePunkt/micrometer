@@ -29,13 +29,9 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
-import java.util.function.DoubleSupplier;
-import java.util.function.IntSupplier;
-import java.util.function.LongSupplier;
-import java.util.function.Supplier;
+import java.util.function.*;
 
-public abstract class AbstractTimer extends AbstractMeter implements Timer {
+public abstract class AbstractTimer extends AbstractMeter implements Timer, Timer.ClockProvider {
 
     private static final WarnThenDebugLogger recordNegativeAmountLogger = new WarnThenDebugLogger(AbstractTimer.class);
 
@@ -282,6 +278,14 @@ public abstract class AbstractTimer extends AbstractMeter implements Timer {
                         new IllegalArgumentException("Timer measurements cannot be negative"));
             }
         }
+    }
+
+    /**
+     * accessor for Kotlin extensions
+     */
+    @Override
+    public Clock getClock() {
+        return clock;
     }
 
     protected abstract void recordNonNegative(long amount, TimeUnit unit);

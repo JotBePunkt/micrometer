@@ -15,18 +15,18 @@
  */
 package io.micrometer.core.instrument.noop;
 
+import io.micrometer.core.instrument.Clock;
+import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.distribution.HistogramSnapshot;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
-import java.util.function.DoubleSupplier;
-import java.util.function.IntSupplier;
-import java.util.function.LongSupplier;
-import java.util.function.Supplier;
+import java.util.function.*;
 
-public class NoopTimer extends NoopMeter implements Timer {
+public class NoopTimer extends NoopMeter implements Timer, Timer.ClockProvider {
+
+    private static final Clock NOOP_CLOCK = new MockClock();
 
     public NoopTimer(Id id) {
         super(id);
@@ -96,4 +96,9 @@ public class NoopTimer extends NoopMeter implements Timer {
         return HistogramSnapshot.empty(0, 0, 0);
     }
 
+
+    @Override
+    public Clock getClock() {
+        return NOOP_CLOCK;
+    }
 }

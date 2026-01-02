@@ -74,6 +74,7 @@ jar {
             io.micrometer.context.*;resolution:=dynamic,\
             io.micrometer.observation.*;resolution:=dynamic;version="${@}",\
             kotlin.*;resolution:=dynamic,\
+            kotlin.time.*;resolution:=dynamic,\
             kotlinx.coroutines.*;resolution:=dynamic,\
             org.LatencyUtils.*;resolution:=dynamic,\
             org.HdrHistogram.*;resolution:=dynamic;version="${@}",\
@@ -183,6 +184,7 @@ dependencies {
     testImplementation(libs.junitLoggingExtension)
 
     testImplementation libs.mockitoCore5
+    testImplementation libs.mockk // for kotlin mocking
 
     testImplementation libs.hsqldb
     testImplementation libs.h2

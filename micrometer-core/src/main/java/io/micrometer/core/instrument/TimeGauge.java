@@ -72,64 +72,21 @@ public interface TimeGauge extends Gauge {
     /**
      * Fluent builder for time gauges.
      */
-    class Builder<T> {
-
-        private final String name;
+    class Builder<T> extends AbstractBuilder<Builder<T>> { // TODO
 
         private final TimeUnit fUnits;
 
         private final ToDoubleFunction<T> f;
 
-        private Tags tags = Tags.empty();
-
         private boolean strongReference = false;
 
         private final @Nullable T obj;
 
-        private @Nullable String description;
-
         private Builder(String name, @Nullable T obj, TimeUnit fUnits, ToDoubleFunction<T> f) {
-            this.name = name;
+            super(name);
             this.obj = obj;
             this.fUnits = fUnits;
             this.f = f;
-        }
-
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return This time gauge builder.
-         */
-        public Builder<T> tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual time gauge.
-         * @return The time gauge builder with added tags.
-         */
-        public Builder<T> tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The time gauge builder with a single added tag.
-         */
-        public Builder<T> tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual time gauge.
-         * @return The time gauge builder with added description.
-         */
-        public Builder<T> description(@Nullable String description) {
-            this.description = description;
-            return this;
         }
 
         /**

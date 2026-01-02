@@ -284,7 +284,7 @@ public interface LongTaskTimer extends Meter, HistogramSupport {
     /**
      * Fluent builder for long task timers.
      */
-    class Builder {
+    class Builder extends AbstractHistogramSupportBuilder<Builder, Duration> {
 
         private static final Duration DEFAULT_MINIMUM_EXPECTED_DURATION = Duration.ofMinutes(2);
 
@@ -295,189 +295,20 @@ public interface LongTaskTimer extends Meter, HistogramSupport {
             .maximumExpectedValue((double) DEFAULT_MAXIMUM_EXPECTED_DURATION.toNanos())
             .build();
 
-        private final String name;
 
-        private Tags tags = Tags.empty();
-
-        private final DistributionStatisticConfig.Builder distributionConfigBuilder = new DistributionStatisticConfig.Builder();
-
-        private @Nullable String description;
 
         private Builder(String name) {
-            this.name = name;
+            super(name);
             minimumExpectedValue(DEFAULT_MINIMUM_EXPECTED_DURATION);
             maximumExpectedValue(DEFAULT_MAXIMUM_EXPECTED_DURATION);
         }
 
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return The long task timer builder with added tags.
-         */
-        public Builder tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual long task timer.
-         * @return The long task timer builder with added tags.
-         */
-        public Builder tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The long task timer builder with a single added tag.
-         */
-        public Builder tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual long task timer.
-         * @return The long task timer builder with added description.
-         */
-        public Builder description(@Nullable String description) {
-            this.description = description;
-            return this;
-        }
-
-        /**
-         * Publish at a minimum a histogram containing your defined service level
-         * objective (SLO) boundaries. When used in conjunction with
-         * {@link Builder#publishPercentileHistogram()}, the boundaries defined here are
-         * included alongside other buckets used to generate aggregable percentile
-         * approximations.
-         * @param slos Publish SLO boundaries in the set of histogram buckets shipped to
-         * the monitoring system.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder serviceLevelObjectives(@Nullable Duration... slos) {
-            if (slos != null) {
-                this.distributionConfigBuilder
-                    .serviceLevelObjectives(Arrays.stream(slos).mapToDouble(Duration::toNanos).toArray());
+        @Override
+        protected @Nullable Double toDouble(@Nullable Duration d) {
+            if (d == null) {
+                return null;
             }
-            return this;
-        }
-
-        /**
-         * Sets the minimum value that this timer is expected to observe. Sets a lower
-         * bound on histogram buckets that are shipped to monitoring systems that support
-         * aggregable percentile approximations.
-         * @param min The minimum value that this timer is expected to observe.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder minimumExpectedValue(@Nullable Duration min) {
-            if (min != null)
-                this.distributionConfigBuilder.minimumExpectedValue((double) min.toNanos());
-            return this;
-        }
-
-        /**
-         * Sets the maximum value that this timer is expected to observe. Sets an upper
-         * bound on histogram buckets that are shipped to monitoring systems that support
-         * aggregable percentile approximations.
-         * @param max The maximum value that this timer is expected to observe.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder maximumExpectedValue(@Nullable Duration max) {
-            if (max != null)
-                this.distributionConfigBuilder.maximumExpectedValue((double) max.toNanos());
-            return this;
-        }
-
-        /**
-         * Statistics emanating from a timer like max, percentiles, and histogram counts
-         * decay over time to give greater weight to recent samples (exception: histogram
-         * counts are cumulative for those systems that expect cumulative histogram
-         * buckets). Samples are accumulated to such statistics in ring buffers which
-         * rotate after this expiry, with a buffer length of
-         * {@link #distributionStatisticBufferLength(Integer)}.
-         * @param expiry The amount of time samples are accumulated to a histogram before
-         * it is reset and rotated.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder distributionStatisticExpiry(@Nullable Duration expiry) {
-            this.distributionConfigBuilder.expiry(expiry);
-            return this;
-        }
-
-        /**
-         * Statistics emanating from a timer like max, percentiles, and histogram counts
-         * decay over time to give greater weight to recent samples (exception: histogram
-         * counts are cumulative for those systems that expect cumulative histogram
-         * buckets). Samples are accumulated to such statistics in ring buffers which
-         * rotate after {@link #distributionStatisticExpiry(Duration)}, with this buffer
-         * length.
-         * @param bufferLength The number of histograms to keep in the ring buffer.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder distributionStatisticBufferLength(@Nullable Integer bufferLength) {
-            this.distributionConfigBuilder.bufferLength(bufferLength);
-            return this;
-        }
-
-        /**
-         * Produces an additional time series for each requested percentile. This
-         * percentile is computed locally, and so can't be aggregated with percentiles
-         * computed across other dimensions (e.g. in a different instance). Use
-         * {@link #publishPercentileHistogram()} to publish a histogram that can be used
-         * to generate aggregable percentile approximations.
-         * @param percentiles Percentiles to compute and publish. The 95th percentile
-         * should be expressed as {@code 0.95}.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder publishPercentiles(double @Nullable ... percentiles) {
-            this.distributionConfigBuilder.percentiles(percentiles);
-            return this;
-        }
-
-        /**
-         * Determines the number of digits of precision to maintain on the dynamic range
-         * histogram used to compute percentile approximations. The higher the degrees of
-         * precision, the more accurate the approximation is at the cost of more memory.
-         * @param digitsOfPrecision The digits of precision to maintain for percentile
-         * approximations.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder percentilePrecision(@Nullable Integer digitsOfPrecision) {
-            this.distributionConfigBuilder.percentilePrecision(digitsOfPrecision);
-            return this;
-        }
-
-        /**
-         * Adds histogram buckets used to generate aggregable percentile approximations in
-         * monitoring systems that have query facilities to do so (e.g. Prometheus'
-         * {@code histogram_quantile}, Atlas' {@code :percentiles}).
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder publishPercentileHistogram() {
-            return publishPercentileHistogram(true);
-        }
-
-        /**
-         * Adds histogram buckets used to generate aggregable percentile approximations in
-         * monitoring systems that have query facilities to do so (e.g. Prometheus'
-         * {@code histogram_quantile}, Atlas' {@code :percentiles}).
-         * @param enabled Determines whether percentile histograms should be published.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder publishPercentileHistogram(@Nullable Boolean enabled) {
-            this.distributionConfigBuilder.percentilesHistogram(enabled);
-            return this;
+            return (double) d.toNanos();
         }
 
         /**

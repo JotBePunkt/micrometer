@@ -21,6 +21,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.distribution.DistributionStatisticConfig;
 import io.micrometer.core.instrument.distribution.HistogramSnapshot;
 import io.micrometer.core.instrument.noop.NoopDistributionSummary;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Arrays;
 
 class CompositeDistributionSummary extends AbstractCompositeMeter<DistributionSummary> implements DistributionSummary {
 
@@ -80,9 +83,18 @@ class CompositeDistributionSummary extends AbstractCompositeMeter<DistributionSu
             .distributionStatisticBufferLength(distributionStatisticConfig.getBufferLength())
             .distributionStatisticExpiry(distributionStatisticConfig.getExpiry())
             .percentilePrecision(distributionStatisticConfig.getPercentilePrecision())
-            .serviceLevelObjectives(distributionStatisticConfig.getServiceLevelObjectiveBoundaries())
+            .serviceLevelObjectives(toDoubleArray(distributionStatisticConfig.getServiceLevelObjectiveBoundaries()))
             .scale(scale)
             .register(registry);
     }
 
+    private Double @Nullable [] toDoubleArray(double @Nullable [] array) {
+        if (array == null) {
+            return null;
+        } else {
+            return Arrays.stream(array)
+                .boxed()
+                .toArray(Double[]::new);
+        }
+    }
 }

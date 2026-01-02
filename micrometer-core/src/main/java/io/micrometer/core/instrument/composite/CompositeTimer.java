@@ -26,13 +26,9 @@ import io.micrometer.core.instrument.noop.NoopTimer;
 import java.time.Duration;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
-import java.util.function.DoubleSupplier;
-import java.util.function.IntSupplier;
-import java.util.function.LongSupplier;
-import java.util.function.Supplier;
+import java.util.function.*;
 
-class CompositeTimer extends AbstractCompositeMeter<Timer> implements Timer {
+class CompositeTimer extends AbstractCompositeMeter<Timer> implements Timer, Timer.ClockProvider {
 
     private final Clock clock;
 
@@ -144,6 +140,11 @@ class CompositeTimer extends AbstractCompositeMeter<Timer> implements Timer {
             final long e = clock.monotonicTime();
             record(e - s, TimeUnit.NANOSECONDS);
         }
+    }
+
+    @Override
+    public Clock getClock() {
+        return clock;
     }
 
     @Override

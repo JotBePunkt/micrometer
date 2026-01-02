@@ -396,11 +396,51 @@ public interface Meter {
     }
 
     /**
+     * Common interface for all Builders of all Meters
+     *
+     * @param <B> The builder type itself
+     */
+    interface MeterBuilder<B extends MeterBuilder<B>> {
+        /**
+         * @param tags Must be an even number of arguments representing key/value pairs of
+         *             tags.
+         * @return The custom meter builder with added tags.
+         */
+        default B tags(String... tags) {
+            return tags(Tags.of(tags));
+        }
+
+        /**
+         * @param tags Must be an even number of arguments representing key/value pairs of
+         *             tags.
+         * @return The custom meter builder with added tags.
+         */
+        B tags(Iterable<Tag> tags);
+
+        /**
+         * @param key   The tag key.
+         * @param value The tag value.
+         * @return The custom meter builder with a single added tag.
+         */
+        B tag(String key, String value);
+
+        /**
+         * @param description Description text of the eventual meter.
+         * @return The custom meter builder with added description.
+         */
+        B description(@Nullable String description);
+
+        /**
+         * @param unit Base unit of the eventual meter.
+         * @return The custom meter builder with added base unit.
+         */
+        B baseUnit(@Nullable String unit);
+    }
+
+    /**
      * Fluent builder for custom meters.
      */
-    class Builder {
-
-        private final String name;
+    class Builder extends AbstractBuilder<Builder> {
 
         private final Type type;
 
@@ -413,55 +453,9 @@ public interface Meter {
         private @Nullable String baseUnit;
 
         private Builder(String name, Type type, Iterable<Measurement> measurements) {
-            this.name = name;
+            super(name);
             this.type = type;
             this.measurements = measurements;
-        }
-
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return The custom meter builder with added tags.
-         */
-        public Builder tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual meter.
-         * @return The custom meter builder with added tags.
-         */
-        public Builder tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The custom meter builder with a single added tag.
-         */
-        public Builder tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual meter.
-         * @return The custom meter builder with added description.
-         */
-        public Builder description(@Nullable String description) {
-            this.description = description;
-            return this;
-        }
-
-        /**
-         * @param unit Base unit of the eventual meter.
-         * @return The custom meter builder with added base unit.
-         */
-        public Builder baseUnit(@Nullable String unit) {
-            this.baseUnit = unit;
-            return this;
         }
 
         /**
@@ -476,8 +470,67 @@ public interface Meter {
         public Meter register(MeterRegistry registry) {
             return registry.register(new Meter.Id(name, tags, baseUnit, description, type), type, measurements);
         }
-
     }
+
+    /**
+     * Baseclass for meter builders
+     *
+     * @param <B> The type of the builder itself (returned by fluent calls)
+     */
+    abstract class AbstractBuilder<B extends MeterBuilder<B>> implements MeterBuilder<B> {
+
+        protected final String name;
+
+        protected Tags tags = Tags.empty();
+
+        @Nullable
+        protected String description;
+
+        @Nullable
+        protected String baseUnit;
+
+        protected AbstractBuilder(String name) {
+            this.name = name;
+        }
+
+        /**
+         * @param tags Tags to add to the eventual meter.
+         * @return The custom meter builder with added tags.
+         */
+        public final B tags(Iterable<Tag> tags) {
+            this.tags = this.tags.and(tags);
+            return (B) this;
+        }
+
+        /**
+         * @param key   The tag key.
+         * @param value The tag value.
+         * @return The custom meter builder with a single added tag.
+         */
+        public final B tag(String key, String value) {
+            this.tags = tags.and(key, value);
+            return (B) this;
+        }
+
+        /**
+         * @param description Description text of the eventual meter.
+         * @return The custom meter builder with added description.
+         */
+        public final B description(@Nullable String description) {
+            this.description = description;
+            return (B) this;
+        }
+
+        /**
+         * @param unit Base unit of the eventual meter.
+         * @return The custom meter builder with added base unit.
+         */
+        public final B baseUnit(@Nullable String unit) { // TODO: remove final
+            this.baseUnit = unit;
+            return (B) this;
+        }
+    }
+
 
     /**
      * Convenience interface to create new meters from tags based on a common

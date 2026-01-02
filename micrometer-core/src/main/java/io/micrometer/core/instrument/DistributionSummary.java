@@ -16,12 +16,10 @@
 package io.micrometer.core.instrument;
 
 import io.micrometer.core.instrument.distribution.CountAtBucket;
-import io.micrometer.core.instrument.distribution.DistributionStatisticConfig;
 import io.micrometer.core.instrument.distribution.HistogramSupport;
 import io.micrometer.core.instrument.distribution.ValueAtPercentile;
 import org.jspecify.annotations.Nullable;
 
-import java.time.Duration;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
@@ -113,119 +111,14 @@ public interface DistributionSummary extends Meter, HistogramSupport {
     /**
      * Fluent builder for distribution summaries.
      */
-    class Builder {
-
-        private final String name;
-
-        private Tags tags = Tags.empty();
-
-        private DistributionStatisticConfig.Builder distributionConfigBuilder = DistributionStatisticConfig.builder();
-
-        private @Nullable String description;
-
-        private @Nullable String baseUnit;
+    class Builder extends AbstractHistogramSupportBuilder<Builder, Double> {
 
         private double scale = 1.0;
 
         private Builder(String name) {
-            this.name = name;
+            super(name);
         }
 
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return The distribution summmary builder with added tags.
-         */
-        public Builder tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual distribution summary.
-         * @return The distribution summary builder with added tags.
-         */
-        public Builder tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The distribution summary builder with a single added tag.
-         */
-        public Builder tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual distribution summary.
-         * @return The distribution summary builder with added description.
-         */
-        public Builder description(@Nullable String description) {
-            this.description = description;
-            return this;
-        }
-
-        /**
-         * @param unit Base unit of the eventual distribution summary.
-         * @return The distribution summary builder with added base unit.
-         */
-        public Builder baseUnit(@Nullable String unit) {
-            this.baseUnit = unit;
-            return this;
-        }
-
-        /**
-         * Produces an additional time series for each requested percentile. This
-         * percentile is computed locally, and so can't be aggregated with percentiles
-         * computed across other dimensions (e.g. in a different instance). Use
-         * {@link #publishPercentileHistogram()} to publish a histogram that can be used
-         * to generate aggregable percentile approximations.
-         * @param percentiles Percentiles to compute and publish. The 95th percentile
-         * should be expressed as {@code 0.95}.
-         * @return This builder.
-         */
-        public Builder publishPercentiles(double @Nullable ... percentiles) {
-            this.distributionConfigBuilder.percentiles(percentiles);
-            return this;
-        }
-
-        /**
-         * Determines the number of digits of precision to maintain on the dynamic range
-         * histogram used to compute percentile approximations. The higher the degrees of
-         * precision, the more accurate the approximation is at the cost of more memory.
-         * @param digitsOfPrecision The digits of precision to maintain for percentile
-         * approximations.
-         * @return This builder.
-         */
-        public Builder percentilePrecision(@Nullable Integer digitsOfPrecision) {
-            this.distributionConfigBuilder.percentilePrecision(digitsOfPrecision);
-            return this;
-        }
-
-        /**
-         * Adds histogram buckets used to generate aggregable percentile approximations in
-         * monitoring systems that have query facilities to do so (e.g. Prometheus'
-         * {@code histogram_quantile}, Atlas' {@code :percentiles}).
-         * @return This builder.
-         */
-        public Builder publishPercentileHistogram() {
-            return publishPercentileHistogram(true);
-        }
-
-        /**
-         * Adds histogram buckets used to generate aggregable percentile approximations in
-         * monitoring systems that have query facilities to do so (e.g. Prometheus'
-         * {@code histogram_quantile}, Atlas' {@code :percentiles}).
-         * @param enabled Determines whether percentile histograms should be published.
-         * @return This builder.
-         */
-        public Builder publishPercentileHistogram(@Nullable Boolean enabled) {
-            this.distributionConfigBuilder.percentilesHistogram(enabled);
-            return this;
-        }
 
         /**
          * Publish at a minimum a histogram containing your defined service level
@@ -236,7 +129,7 @@ public interface DistributionSummary extends Meter, HistogramSupport {
          * @param sla Publish SLO boundaries in the set of histogram buckets shipped to
          * the monitoring system.
          * @return This builder.
-         * @deprecated Use {{@link #serviceLevelObjectives(double...)}} instead. "Service
+         * @deprecated Use {{@link #serviceLevelObjectives(Double...)}} instead. "Service
          * Level Agreement" is more formally the agreement between an engineering
          * organization and the business. Service Level Objectives are set more
          * conservatively than the SLA to provide some wiggle room while still satisfying
@@ -245,7 +138,11 @@ public interface DistributionSummary extends Meter, HistogramSupport {
          */
         @Deprecated
         public Builder sla(long @Nullable ... sla) {
-            return sla == null ? this : serviceLevelObjectives(Arrays.stream(sla).asDoubleStream().toArray());
+            return sla == null ? this : serviceLevelObjectives(
+                Arrays.stream(sla)
+                    .<Double>mapToObj(it -> (double) it)
+                    .toArray(Double[]::new)
+            );
         }
 
         /**
@@ -258,7 +155,7 @@ public interface DistributionSummary extends Meter, HistogramSupport {
          * the monitoring system.
          * @return This builder.
          * @since 1.4.0
-         * @deprecated Use {{@link #serviceLevelObjectives(double...)}} instead. "Service
+         * @deprecated Use {{@link #serviceLevelObjectives(Double...)}} instead. "Service
          * Level Agreement" is more formally the agreement between an engineering
          * organization and the business. Service Level Objectives are set more
          * conservatively than the SLA to provide some wiggle room while still satisfying
@@ -268,22 +165,6 @@ public interface DistributionSummary extends Meter, HistogramSupport {
         @Deprecated
         public Builder sla(double @Nullable ... sla) {
             this.distributionConfigBuilder.serviceLevelObjectives(sla);
-            return this;
-        }
-
-        /**
-         * Publish at a minimum a histogram containing your defined service level
-         * objective (SLO) boundaries. When used in conjunction with
-         * {@link Timer.Builder#publishPercentileHistogram()}, the boundaries defined here
-         * are included alongside other buckets used to generate aggregable percentile
-         * approximations.
-         * @param slos Publish SLO boundaries in the set of histogram buckets shipped to
-         * the monitoring system.
-         * @return This builder.
-         * @since 1.5.0
-         */
-        public Builder serviceLevelObjectives(double @Nullable ... slos) {
-            this.distributionConfigBuilder.serviceLevelObjectives(slos);
             return this;
         }
 
@@ -302,20 +183,6 @@ public interface DistributionSummary extends Meter, HistogramSupport {
         }
 
         /**
-         * Sets the minimum value that this distribution summary is expected to observe.
-         * Sets a lower bound on histogram buckets that are shipped to monitoring systems
-         * that support aggregable percentile approximations.
-         * @param min The minimum value that this distribution summary is expected to
-         * observe.
-         * @return This builder.
-         * @since 1.3.10
-         */
-        public Builder minimumExpectedValue(@Nullable Double min) {
-            this.distributionConfigBuilder.minimumExpectedValue(min);
-            return this;
-        }
-
-        /**
          * Sets the maximum value that this distribution summary is expected to observe.
          * Sets an upper bound on histogram buckets that are shipped to monitoring systems
          * that support aggregable percentile approximations.
@@ -330,51 +197,6 @@ public interface DistributionSummary extends Meter, HistogramSupport {
         }
 
         /**
-         * Sets the maximum value that this distribution summary is expected to observe.
-         * Sets an upper bound on histogram buckets that are shipped to monitoring systems
-         * that support aggregable percentile approximations.
-         * @param max The maximum value that this distribution summary is expected to
-         * observe.
-         * @return This builder.
-         * @since 1.3.10
-         */
-        public Builder maximumExpectedValue(@Nullable Double max) {
-            this.distributionConfigBuilder.maximumExpectedValue(max);
-            return this;
-        }
-
-        /**
-         * Statistics emanating from a distribution summary like max, percentiles, and
-         * histogram counts decay over time to give greater weight to recent samples
-         * (exception: histogram counts are cumulative for those systems that expect
-         * cumulative histogram buckets). Samples are accumulated to such statistics in
-         * ring buffers which rotate after this expiry, with a buffer length of
-         * {@link #distributionStatisticBufferLength(Integer)}.
-         * @param expiry The amount of time samples are accumulated to a histogram before
-         * it is reset and rotated.
-         * @return This builder.
-         */
-        public Builder distributionStatisticExpiry(@Nullable Duration expiry) {
-            this.distributionConfigBuilder.expiry(expiry);
-            return this;
-        }
-
-        /**
-         * Statistics emanating from a distribution summary like max, percentiles, and
-         * histogram counts decay over time to give greater weight to recent samples
-         * (exception: histogram counts are cumulative for those systems that expect
-         * cumulative histogram buckets). Samples are accumulated to such statistics in
-         * ring buffers which rotate after {@link #distributionStatisticExpiry(Duration)},
-         * with this buffer length.
-         * @param bufferLength The number of histograms to keep in the ring buffer.
-         * @return This builder.
-         */
-        public Builder distributionStatisticBufferLength(@Nullable Integer bufferLength) {
-            this.distributionConfigBuilder.bufferLength(bufferLength);
-            return this;
-        }
-
-        /**
          * Multiply values recorded to the distribution summary by a scaling factor.
          * @param scale Factor to scale each recorded value by.
          * @return This builder.
@@ -382,6 +204,11 @@ public interface DistributionSummary extends Meter, HistogramSupport {
         public Builder scale(double scale) {
             this.scale = scale;
             return this;
+        }
+
+        @Override
+        protected @Nullable Double toDouble(@Nullable Double d) {
+            return d;
         }
 
         /**

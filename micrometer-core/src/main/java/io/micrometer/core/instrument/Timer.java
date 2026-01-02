@@ -20,7 +20,6 @@ import io.micrometer.core.annotation.Timed;
 import io.micrometer.core.instrument.distribution.CountAtBucket;
 import io.micrometer.core.instrument.distribution.HistogramSupport;
 import io.micrometer.core.instrument.distribution.ValueAtPercentile;
-import io.micrometer.core.instrument.distribution.pause.PauseDetector;
 import io.micrometer.core.instrument.util.TimeUtils;
 import org.jspecify.annotations.Nullable;
 
@@ -43,6 +42,7 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Start a timing sample using the {@link Clock#SYSTEM System clock}.
+     *
      * @return A timing sample with start time recorded.
      * @since 1.1.0
      */
@@ -52,6 +52,7 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Start a timing sample.
+     *
      * @param registry A meter registry whose clock is to be used
      * @return A timing sample with start time recorded.
      */
@@ -61,6 +62,7 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Start a timing sample.
+     *
      * @param clock a clock to be used
      * @return A timing sample with start time recorded.
      */
@@ -74,7 +76,7 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * @param registry A meter registry against which the timer will be registered.
-     * @param name The name of the timer.
+     * @param name     The name of the timer.
      * @return A timing builder that automatically records a timing on close.
      * @since 1.6.0
      */
@@ -85,9 +87,10 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Create a timer builder from a {@link Timed} annotation.
-     * @param timed The annotation instance to base a new timer on.
+     *
+     * @param timed       The annotation instance to base a new timer on.
      * @param defaultName A default name to use in the event that the value attribute is
-     * empty.
+     *                    empty.
      * @return This builder.
      */
     @SuppressWarnings("NullTernary")
@@ -96,7 +99,7 @@ public interface Timer extends Meter, HistogramSupport {
             // the user MUST name long task timers, we don't lump them in with regular
             // timers with the same name
             throw new IllegalArgumentException(
-                    "Long tasks instrumented with @Timed require the value attribute to be non-empty");
+                "Long tasks instrumented with @Timed require the value attribute to be non-empty");
         }
 
         return new Builder(timed.value().isEmpty() ? defaultName : timed.value()).tags(timed.extraTags())
@@ -104,21 +107,23 @@ public interface Timer extends Meter, HistogramSupport {
             .publishPercentileHistogram(timed.histogram())
             .publishPercentiles(timed.percentiles().length > 0 ? timed.percentiles() : null)
             .serviceLevelObjectives(
-                    timed.serviceLevelObjectives().length > 0 ? Arrays.stream(timed.serviceLevelObjectives())
-                        .mapToObj(s -> Duration.ofNanos((long) TimeUtils.secondsToUnit(s, TimeUnit.NANOSECONDS)))
-                        .toArray(Duration[]::new) : null);
+                timed.serviceLevelObjectives().length > 0 ? Arrays.stream(timed.serviceLevelObjectives())
+                    .mapToObj(s -> Duration.ofNanos((long) TimeUtils.secondsToUnit(s, TimeUnit.NANOSECONDS)))
+                    .toArray(Duration[]::new) : null);
     }
 
     /**
      * Updates the statistics kept by the timer with the specified amount.
+     *
      * @param amount Duration of a single event being measured by this timer. If the
-     * amount is less than 0 the value will be dropped.
-     * @param unit Time unit for the amount being recorded.
+     *               amount is less than 0 the value will be dropped.
+     * @param unit   Time unit for the amount being recorded.
      */
     void record(long amount, TimeUnit unit);
 
     /**
      * Updates the statistics kept by the timer with the specified amount.
+     *
      * @param duration Duration of a single event being measured by this timer.
      */
     default void record(Duration duration) {
@@ -127,7 +132,8 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Executes the Supplier {@code f} and records the time taken.
-     * @param f Function to execute and measure the execution time.
+     *
+     * @param f   Function to execute and measure the execution time.
      * @param <T> The return type of the {@link Supplier}.
      * @return The return value of {@code f}.
      */
@@ -135,6 +141,7 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Executes the Supplier {@code f} and records the time taken.
+     *
      * @param f Function to execute and measure the execution time.
      * @return The return value of {@code f}.
      * @since 1.10.0
@@ -147,6 +154,7 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Executes the Supplier {@code f} and records the time taken.
+     *
      * @param f Function to execute and measure the execution time.
      * @return The return value of {@code f}.
      * @since 1.10.0
@@ -159,6 +167,7 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Executes the Supplier {@code f} and records the time taken.
+     *
      * @param f Function to execute and measure the execution time.
      * @return The return value of {@code f}.
      * @since 1.10.0
@@ -171,6 +180,7 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Executes the Supplier {@code f} and records the time taken.
+     *
      * @param f Function to execute and measure the execution time.
      * @return The return value of {@code f}.
      * @since 1.10.0
@@ -183,7 +193,8 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Executes the callable {@code f} and records the time taken.
-     * @param f Function to execute and measure the execution time.
+     *
+     * @param f   Function to execute and measure the execution time.
      * @param <T> The return type of the {@link Callable}.
      * @return The return value of {@code f}.
      * @throws Exception Any exception bubbling up from the callable.
@@ -192,12 +203,14 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Executes the runnable {@code f} and records the time taken.
+     *
      * @param f Function to execute and measure the execution time.
      */
     void record(Runnable f);
 
     /**
      * Wrap a {@link Runnable} so that it is timed when invoked.
+     *
      * @param f The Runnable to time when it is invoked.
      * @return The wrapped Runnable.
      */
@@ -207,7 +220,8 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Wrap a {@link Callable} so that it is timed when invoked.
-     * @param f The Callable to time when it is invoked.
+     *
+     * @param f   The Callable to time when it is invoked.
      * @param <T> The return type of the callable.
      * @return The wrapped callable.
      */
@@ -217,7 +231,8 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * Wrap a {@link Supplier} so that it is timed when invoked.
-     * @param f The {@code Supplier} to time when it is invoked.
+     *
+     * @param f   The {@code Supplier} to time when it is invoked.
      * @param <T> The return type of the {@code Supplier} result.
      * @return The wrapped supplier.
      * @since 1.2.0
@@ -255,12 +270,13 @@ public interface Timer extends Meter, HistogramSupport {
     @Override
     default Iterable<Measurement> measure() {
         return Arrays.asList(new Measurement(() -> (double) count(), Statistic.COUNT),
-                new Measurement(() -> totalTime(baseTimeUnit()), Statistic.TOTAL_TIME),
-                new Measurement(() -> max(baseTimeUnit()), Statistic.MAX));
+            new Measurement(() -> totalTime(baseTimeUnit()), Statistic.TOTAL_TIME),
+            new Measurement(() -> max(baseTimeUnit()), Statistic.MAX));
     }
 
     /**
      * Provides cumulative histogram counts.
+     *
      * @param valueNanos The histogram bucket to retrieve a count for.
      * @return The count of all events less than or equal to the bucket. If valueNanos
      * does not match a preconfigured bucket boundary, returns NaN.
@@ -278,8 +294,8 @@ public interface Timer extends Meter, HistogramSupport {
 
     /**
      * @param percentile A percentile in the domain [0, 1]. For example, 0.5 represents
-     * the 50th percentile of the distribution.
-     * @param unit The base unit of time to scale the percentile value to.
+     *                   the 50th percentile of the distribution.
+     * @param unit       The base unit of time to scale the percentile value to.
      * @return The latency at a specific percentile. This value is non-aggregable across
      * dimensions. Returns NaN if percentile is not a preconfigured percentile that
      * Micrometer is tracking.
@@ -302,6 +318,13 @@ public interface Timer extends Meter, HistogramSupport {
     TimeUnit baseTimeUnit();
 
     /**
+     * internal interface to provide a clock for Kotlin extension methods
+     */
+    interface ClockProvider {
+        Clock getClock();
+    }
+
+    /**
      * Maintains state on the clock's start position for a latency sample. Complete the
      * timing by calling {@link Sample#stop(Timer)}. Note how the {@link Timer} isn't
      * provided until the sample is stopped, allowing you to determine the timer's tags at
@@ -320,6 +343,7 @@ public interface Timer extends Meter, HistogramSupport {
 
         /**
          * Records the duration of the operation.
+         *
          * @param timer The timer to record the sample to.
          * @return The total duration of the sample in nanoseconds
          */
@@ -348,7 +372,7 @@ public interface Timer extends Meter, HistogramSupport {
             long durationNs = registry.config().clock().monotonicTime() - startTime;
             registry
                 .timer(new Meter.Id(name, tags, null, description, Type.TIMER), distributionConfigBuilder.build(),
-                        pauseDetector == null ? registry.config().pauseDetector() : pauseDetector)
+                    pauseDetector == null ? registry.config().pauseDetector() : pauseDetector)
                 .record(durationNs, TimeUnit.NANOSECONDS);
         }
 
@@ -363,80 +387,10 @@ public interface Timer extends Meter, HistogramSupport {
             super(name);
         }
 
-        @Override
-        public Builder tags(String... tags) {
-            return super.tags(tags);
-        }
-
-        @Override
-        public Builder tags(Iterable<Tag> tags) {
-            return super.tags(tags);
-        }
-
-        @Override
-        public Builder tag(String key, String value) {
-            return super.tag(key, value);
-        }
-
-        @Override
-        public Builder publishPercentiles(double @Nullable ... percentiles) {
-            return super.publishPercentiles(percentiles);
-        }
-
-        @Override
-        public Builder percentilePrecision(@Nullable Integer digitsOfPrecision) {
-            return super.percentilePrecision(digitsOfPrecision);
-        }
-
-        @Override
-        public Builder publishPercentileHistogram() {
-            return super.publishPercentileHistogram();
-        }
-
-        @Override
-        public Builder publishPercentileHistogram(@Nullable Boolean enabled) {
-            return super.publishPercentileHistogram(enabled);
-        }
-
         @SuppressWarnings("deprecation")
         @Override
         public Builder sla(Duration @Nullable ... sla) {
             return super.sla(sla);
-        }
-
-        @Override
-        public Builder serviceLevelObjectives(Duration @Nullable ... slos) {
-            return super.serviceLevelObjectives(slos);
-        }
-
-        @Override
-        public Builder minimumExpectedValue(@Nullable Duration min) {
-            return super.minimumExpectedValue(min);
-        }
-
-        @Override
-        public Builder maximumExpectedValue(@Nullable Duration max) {
-            return super.maximumExpectedValue(max);
-        }
-
-        @Override
-        public Builder distributionStatisticExpiry(@Nullable Duration expiry) {
-            return super.distributionStatisticExpiry(expiry);
-        }
-
-        @Override
-        public Builder distributionStatisticBufferLength(@Nullable Integer bufferLength) {
-            return super.distributionStatisticBufferLength(bufferLength);
-        }
-
-        @Override
-        public Builder pauseDetector(@Nullable PauseDetector pauseDetector) {
-            return super.pauseDetector(pauseDetector);
-        }
-
-        @Override
-        public Builder description(@Nullable String description) {
-            return super.description(description);
         }
 
         /**
@@ -444,6 +398,7 @@ public interface Timer extends Meter, HistogramSupport {
          * This method can be used for dynamic tagging by creating the builder once and
          * applying the dynamically changing tags using the returned
          * {@link MeterProvider}.
+         *
          * @param registry A registry to add the meter to, if it doesn't already exist.
          * @return A {@link MeterProvider} that returns a meter based on the provided
          * tags.
@@ -458,6 +413,7 @@ public interface Timer extends Meter, HistogramSupport {
          * registry. The returned timer will be unique for each registry, but each
          * registry is guaranteed to only create one timer for the same combination of
          * name and tags.
+         *
          * @param registry A registry to add the timer to, if it doesn't already exist.
          * @return A new or existing timer.
          */
@@ -469,8 +425,8 @@ public interface Timer extends Meter, HistogramSupport {
             // the base unit for a timer will be determined by the monitoring system
             // implementation
             return registry.timer(new Meter.Id(name, tags, null, description, Type.TIMER),
-                    distributionConfigBuilder.build(),
-                    pauseDetector == null ? registry.config().pauseDetector() : pauseDetector);
+                distributionConfigBuilder.build(),
+                pauseDetector == null ? registry.config().pauseDetector() : pauseDetector);
         }
 
     }

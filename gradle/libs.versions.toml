@@ -175,6 +175,7 @@ mavenResolverConnectorBasic = { module = "org.apache.maven.resolver:maven-resolv
 mavenResolverTransportHttp = { module = "org.apache.maven.resolver:maven-resolver-transport-http", version.ref = "maven-resolver" }
 mavenResolverProvider = { module = "org.apache.maven:maven-resolver-provider", version = "3.9.12" }
 mockitoCore5 = { module = "org.mockito:mockito-core", version.ref = "mockito5" }
+mockk = { module = "io.mockk:mockk", version = "1.14.7" }
 mongoSync = { module = "org.mongodb:mongodb-driver-sync", version.ref = "mongo" }
 nettyBom = { module = "io.netty:netty-bom", version.ref = "netty" }
 newrelicApi = { module = "com.newrelic.agent.java:newrelic-api", version.ref = "newrelic-api" }
