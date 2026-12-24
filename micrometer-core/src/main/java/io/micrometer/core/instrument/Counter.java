@@ -15,8 +15,6 @@
  */
 package io.micrometer.core.instrument;
 
-import org.jspecify.annotations.Nullable;
-
 import java.util.Collections;
 
 /**
@@ -58,64 +56,10 @@ public interface Counter extends Meter {
     /**
      * Fluent builder for counters.
      */
-    class Builder {
-
-        private final String name;
-
-        private Tags tags = Tags.empty();
-
-        private @Nullable String description;
-
-        private @Nullable String baseUnit;
+    class Builder extends AbstractBuilder.WithBaseUnit<Builder> {
 
         private Builder(String name) {
-            this.name = name;
-        }
-
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return The counter builder with added tags.
-         */
-        public Builder tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual counter.
-         * @return The counter builder with added tags.
-         */
-        public Builder tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The counter builder with a single added tag.
-         */
-        public Builder tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual counter.
-         * @return The counter builder with added description.
-         */
-        public Builder description(@Nullable String description) {
-            this.description = description;
-            return this;
-        }
-
-        /**
-         * @param unit Base unit of the eventual counter.
-         * @return The counter builder with added base unit.
-         */
-        public Builder baseUnit(@Nullable String unit) {
-            this.baseUnit = unit;
-            return this;
+            super(name);
         }
 
         /**
@@ -140,6 +84,7 @@ public interface Counter extends Meter {
          * @param registry A registry to add the counter to, if it doesn't already exist.
          * @return A new or existing counter.
          */
+        @Override
         public Counter register(MeterRegistry registry) {
             return register(registry, tags);
         }

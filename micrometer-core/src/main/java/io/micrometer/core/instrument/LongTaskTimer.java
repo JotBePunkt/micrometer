@@ -284,7 +284,7 @@ public interface LongTaskTimer extends Meter, HistogramSupport {
     /**
      * Fluent builder for long task timers.
      */
-    class Builder {
+    class Builder extends AbstractBuilder<Builder> {
 
         private static final Duration DEFAULT_MINIMUM_EXPECTED_DURATION = Duration.ofMinutes(2);
 
@@ -295,55 +295,12 @@ public interface LongTaskTimer extends Meter, HistogramSupport {
             .maximumExpectedValue((double) DEFAULT_MAXIMUM_EXPECTED_DURATION.toNanos())
             .build();
 
-        private final String name;
-
-        private Tags tags = Tags.empty();
-
         private final DistributionStatisticConfig.Builder distributionConfigBuilder = new DistributionStatisticConfig.Builder();
 
-        private @Nullable String description;
-
         private Builder(String name) {
-            this.name = name;
+            super(name);
             minimumExpectedValue(DEFAULT_MINIMUM_EXPECTED_DURATION);
             maximumExpectedValue(DEFAULT_MAXIMUM_EXPECTED_DURATION);
-        }
-
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return The long task timer builder with added tags.
-         */
-        public Builder tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual long task timer.
-         * @return The long task timer builder with added tags.
-         */
-        public Builder tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The long task timer builder with a single added tag.
-         */
-        public Builder tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual long task timer.
-         * @return The long task timer builder with added description.
-         */
-        public Builder description(@Nullable String description) {
-            this.description = description;
-            return this;
         }
 
         /**

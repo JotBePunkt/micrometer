@@ -15,8 +15,6 @@
  */
 package io.micrometer.core.instrument;
 
-import org.jspecify.annotations.Nullable;
-
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.function.ToDoubleFunction;
@@ -73,9 +71,7 @@ public interface FunctionTimer extends Meter {
      *
      * @param <T> The type of the state object from which the timer values are extracted.
      */
-    class Builder<T> {
-
-        private final String name;
+    class Builder<T> extends AbstractBuilder<Builder<T>> {
 
         private final ToLongFunction<T> countFunction;
 
@@ -83,56 +79,15 @@ public interface FunctionTimer extends Meter {
 
         private final TimeUnit totalTimeFunctionUnit;
 
-        private Tags tags = Tags.empty();
-
         private final T obj;
-
-        private @Nullable String description;
 
         private Builder(String name, T obj, ToLongFunction<T> countFunction, ToDoubleFunction<T> totalTimeFunction,
                 TimeUnit totalTimeFunctionUnit) {
-            this.name = name;
+            super(name);
             this.obj = obj;
             this.countFunction = countFunction;
             this.totalTimeFunction = totalTimeFunction;
             this.totalTimeFunctionUnit = totalTimeFunctionUnit;
-        }
-
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return The function timer builder with added tags.
-         */
-        public Builder<T> tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual function timer.
-         * @return The function timer builder with added tags.
-         */
-        public Builder<T> tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The function timer builder with a single added tag.
-         */
-        public Builder<T> tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual function timer.
-         * @return The function timer builder with added description.
-         */
-        public Builder<T> description(@Nullable String description) {
-            this.description = description;
-            return this;
         }
 
         /**

@@ -30,7 +30,7 @@ import java.util.Arrays;
  * @since 1.6.0
  */
 @SuppressWarnings("unchecked")
-public abstract class AbstractTimerBuilder<B extends AbstractTimerBuilder<B>> {
+public abstract class AbstractTimerBuilder<B extends AbstractTimerBuilder<B>> extends AbstractBuilder<B> {
 
     private static final Duration DEFAULT_MINIMUM_EXPECTED_DURATION = Duration.ofMillis(1);
 
@@ -45,49 +45,15 @@ public abstract class AbstractTimerBuilder<B extends AbstractTimerBuilder<B>> {
         .maximumExpectedValue((double) DEFAULT_MAXIMUM_EXPECTED_DURATION.toNanos())
         .build();
 
-    protected final String name;
-
-    protected Tags tags = Tags.empty();
-
     protected final DistributionStatisticConfig.Builder distributionConfigBuilder;
-
-    protected @Nullable String description;
 
     protected @Nullable PauseDetector pauseDetector;
 
     protected AbstractTimerBuilder(String name) {
-        this.name = name;
+        super(name);
         this.distributionConfigBuilder = new DistributionStatisticConfig.Builder();
         minimumExpectedValue(DEFAULT_MINIMUM_EXPECTED_DURATION);
         maximumExpectedValue(DEFAULT_MAXIMUM_EXPECTED_DURATION);
-    }
-
-    /**
-     * @param tags Must be an even number of arguments representing key/value pairs of
-     * tags.
-     * @return This builder.
-     */
-    public B tags(String... tags) {
-        return tags(Tags.of(tags));
-    }
-
-    /**
-     * @param tags Tags to add to the eventual timer.
-     * @return The timer builder with added tags.
-     */
-    public B tags(Iterable<Tag> tags) {
-        this.tags = this.tags.and(tags);
-        return (B) this;
-    }
-
-    /**
-     * @param key The tag key.
-     * @param value The tag value.
-     * @return The timer builder with a single added tag.
-     */
-    public B tag(String key, String value) {
-        this.tags = tags.and(key, value);
-        return (B) this;
     }
 
     /**
@@ -246,15 +212,6 @@ public abstract class AbstractTimerBuilder<B extends AbstractTimerBuilder<B>> {
      */
     public B pauseDetector(@Nullable PauseDetector pauseDetector) {
         this.pauseDetector = pauseDetector;
-        return (B) this;
-    }
-
-    /**
-     * @param description Description text of the eventual timer.
-     * @return This builder.
-     */
-    public B description(@Nullable String description) {
-        this.description = description;
         return (B) this;
     }
 

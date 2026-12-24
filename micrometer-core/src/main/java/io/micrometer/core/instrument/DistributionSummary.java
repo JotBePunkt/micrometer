@@ -113,68 +113,14 @@ public interface DistributionSummary extends Meter, HistogramSupport {
     /**
      * Fluent builder for distribution summaries.
      */
-    class Builder {
+    class Builder extends AbstractBuilder.WithBaseUnit<Builder> {
 
-        private final String name;
-
-        private Tags tags = Tags.empty();
-
-        private DistributionStatisticConfig.Builder distributionConfigBuilder = DistributionStatisticConfig.builder();
-
-        private @Nullable String description;
-
-        private @Nullable String baseUnit;
+        private final DistributionStatisticConfig.Builder distributionConfigBuilder = DistributionStatisticConfig.builder();
 
         private double scale = 1.0;
 
         private Builder(String name) {
-            this.name = name;
-        }
-
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return The distribution summmary builder with added tags.
-         */
-        public Builder tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual distribution summary.
-         * @return The distribution summary builder with added tags.
-         */
-        public Builder tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The distribution summary builder with a single added tag.
-         */
-        public Builder tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual distribution summary.
-         * @return The distribution summary builder with added description.
-         */
-        public Builder description(@Nullable String description) {
-            this.description = description;
-            return this;
-        }
-
-        /**
-         * @param unit Base unit of the eventual distribution summary.
-         * @return The distribution summary builder with added base unit.
-         */
-        public Builder baseUnit(@Nullable String unit) {
-            this.baseUnit = unit;
-            return this;
+            super(name);
         }
 
         /**

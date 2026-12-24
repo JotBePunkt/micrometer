@@ -398,70 +398,18 @@ public interface Meter {
     /**
      * Fluent builder for custom meters.
      */
-    class Builder {
-
-        private final String name;
-
-        private final Type type;
+    class Builder extends AbstractBuilder.WithBaseUnit<Builder> {
 
         private final Iterable<Measurement> measurements;
 
-        private Tags tags = Tags.empty();
+        private final Type type;
 
-        private @Nullable String description;
 
-        private @Nullable String baseUnit;
 
         private Builder(String name, Type type, Iterable<Measurement> measurements) {
-            this.name = name;
+            super(name);
             this.type = type;
             this.measurements = measurements;
-        }
-
-        /**
-         * @param tags Must be an even number of arguments representing key/value pairs of
-         * tags.
-         * @return The custom meter builder with added tags.
-         */
-        public Builder tags(String... tags) {
-            return tags(Tags.of(tags));
-        }
-
-        /**
-         * @param tags Tags to add to the eventual meter.
-         * @return The custom meter builder with added tags.
-         */
-        public Builder tags(Iterable<Tag> tags) {
-            this.tags = this.tags.and(tags);
-            return this;
-        }
-
-        /**
-         * @param key The tag key.
-         * @param value The tag value.
-         * @return The custom meter builder with a single added tag.
-         */
-        public Builder tag(String key, String value) {
-            this.tags = tags.and(key, value);
-            return this;
-        }
-
-        /**
-         * @param description Description text of the eventual meter.
-         * @return The custom meter builder with added description.
-         */
-        public Builder description(@Nullable String description) {
-            this.description = description;
-            return this;
-        }
-
-        /**
-         * @param unit Base unit of the eventual meter.
-         * @return The custom meter builder with added base unit.
-         */
-        public Builder baseUnit(@Nullable String unit) {
-            this.baseUnit = unit;
-            return this;
         }
 
         /**
@@ -473,6 +421,7 @@ public interface Meter {
          * exist.
          * @return A new or existing custom meter.
          */
+        @Override
         public Meter register(MeterRegistry registry) {
             return registry.register(new Meter.Id(name, tags, baseUnit, description, type), type, measurements);
         }

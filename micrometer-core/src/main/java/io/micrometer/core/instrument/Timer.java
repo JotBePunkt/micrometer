@@ -364,21 +364,6 @@ public interface Timer extends Meter, HistogramSupport {
         }
 
         @Override
-        public Builder tags(String... tags) {
-            return super.tags(tags);
-        }
-
-        @Override
-        public Builder tags(Iterable<Tag> tags) {
-            return super.tags(tags);
-        }
-
-        @Override
-        public Builder tag(String key, String value) {
-            return super.tag(key, value);
-        }
-
-        @Override
         public Builder publishPercentiles(double @Nullable ... percentiles) {
             return super.publishPercentiles(percentiles);
         }
@@ -432,11 +417,6 @@ public interface Timer extends Meter, HistogramSupport {
         @Override
         public Builder pauseDetector(@Nullable PauseDetector pauseDetector) {
             return super.pauseDetector(pauseDetector);
-        }
-
-        @Override
-        public Builder description(@Nullable String description) {
-            return super.description(description);
         }
 
         /**
